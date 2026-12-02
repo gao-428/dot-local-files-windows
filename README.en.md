@@ -4,6 +4,8 @@
 
 Give your cloud-based ChatGPT Dot read and write access to a folder you select on Windows through an OpenAI Secure MCP Tunnel. The executable bundles Node.js, the filesystem service, and the tunnel client. Double-click it to open the Chinese-language desktop interface.
 
+![Windows client showing connection status on the left and folder, tunnel, and key settings on the right](gui-preview.png)
+
 ## Downloads
 
 | File | Purpose |
