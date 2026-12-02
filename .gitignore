@@ -1,0 +1,9 @@
+/.build-cache/
+/dist/
+/node_modules/
+*.exe
+*.log
+/folder.txt
+/connection.json
+/.env
+/.env.*

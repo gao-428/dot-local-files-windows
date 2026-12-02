@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot 本地文件连接｜Windows 使用说明</title>
+<style>
+  :root { color-scheme: light; --ink: #12233a; --muted: #4e6178; --paper: #fff; --canvas: #f0f4f8; --brand: #0f6559; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.75 "Microsoft YaHei UI", "Noto Sans SC", sans-serif; }
+  header { background: var(--ink); color: white; padding: 2.8rem max(1.4rem, calc((100vw - 890px)/2)); }
+  h1 { font-size: clamp(1.75rem, 5vw, 2.65rem); line-height: 1.2; margin: 0 0 1rem; }
+  header p { margin: 0; color: #d1dfec; }
+  main { max-width: 930px; margin: 1.5rem auto; padding: 0 1rem 2rem; }
+  nav, section { background: var(--paper); padding: 1.2rem 1.65rem; border: 1px solid #dbe5ee; border-radius: 12px; margin-bottom: 1rem; }
+  nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+  h2 { font-size: 1.35rem; margin: 0 0 .65rem; }
+  h3 { font-size: 1.04rem; margin: 1rem 0 .35rem; }
+  p, ol, ul, blockquote { margin: .55rem 0; }
+  li { margin-bottom: .45rem; }
+  a { color: var(--brand); text-underline-offset: .15em; }
+  code { font: .93em Consolas, monospace; background: #edf3f7; padding: .1em .3em; overflow-wrap: anywhere; }
+  blockquote { background: #eaf5f2; border-left: 4px solid var(--brand); padding: .65rem 1rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { vertical-align: top; text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #dbe5ee; }
+  th { color: var(--muted); }
+  @media print { body { background: #fff; font-size: 10pt; } header { padding: 1rem; color: var(--ink); background: white; }
+    header p { color: var(--muted); } nav { display: none; } main { margin: 0; padding: 0; }
+    section { border: 0; padding: .5rem 1rem; margin: 0; } h2, h3 { break-after: avoid; } }
+</style>
+<header>
+  <h1>Dot 本地文件连接</h1>
+  <p>Windows x64 使用说明 · 从创建安全隧道到验证云端读写</p>
+</header>
+<main>
+  <nav aria-label="目录">
+    <a href="#prerequisites">准备</a><a href="#tunnel">创建隧道</a><a href="#key">创建密钥</a>
+    <a href="#windows">连接电脑</a><a href="#plugin">创建插件</a><a href="#verify">验证读写</a><a href="#help">日常与排错</a>
+  </nav>
+  <section id="prerequisites">
+    <h2>开始前</h2>
+    <p>这套方案让云端 Dot 通过工作区插件调用 Windows 上的文件服务。将 <code>Dot-Local-Files-Windows-x64-v3.exe</code> 与本说明一起转发即可。首次使用需要为自己的工作区配置隧道和插件。</p>
+    <ul>
+      <li>准备一台 Windows 10 或 Windows 11 x64 电脑。EXE 已内置 Node.js、文件服务和隧道客户端。</li>
+      <li>准备一个已启用 Dots 的 ChatGPT Business 工作区。创建和发布自定义 MCP 插件需要工作区 Owner 或 Admin 权限。</li>
+      <li>准备可管理隧道的 OpenAI Platform 组织。创建隧道需要 <code>Tunnels Read + Manage</code>，运行和选用隧道需要 <code>Tunnels Read + Use</code>。Platform 组织权限与 ChatGPT 工作区权限分别管理。</li>
+    </ul>
+    <p><a href="https://learn.chatgpt.com/docs/dots">Dots 可用范围</a> · <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">工作区插件权限</a> · <a href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels">隧道权限与工作区关联</a></p>
+  </section>
+  <section id="tunnel">
+    <h2>1. 在 OpenAI Platform 创建隧道</h2>
+    <ol>
+      <li>打开隧道设置，切到你要用的 Platform 组织，点击 <strong>创建隧道</strong>。</li>
+      <li>名称可填 <code>dot-local-files</code>。描述可填“通过 MCP 连接 Windows 上选定的 Dot 工作文件夹”。</li>
+      <li>在 <strong>ChatGPT 工作区</strong> 按名称或精确 ID 搜索，选中 Dot 所在工作区。如表单要求选择组织，选后续创建运行密钥的组织。网络限制按团队政策配置。</li>
+      <li>创建后打开隧道详情，复制完整的 <code>tunnel_…</code> ID。它用来在 Windows 窗口和插件表单里定位同一条隧道。</li>
+    </ol>
+    <p><a href="https://platform.openai.com/settings/organization/tunnels">打开 Platform 隧道设置</a> · <a href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels">官方配置指南</a></p>
+  </section>
+  <section id="key">
+    <h2>2. 在同一组织创建专用运行密钥</h2>
+    <ol>
+      <li>打开 API 密钥页，确认当前组织与隧道所属组织一致，点 <strong>Create new secret key</strong>。</li>
+      <li>名称可填 <code>dot-local-files-runtime</code>。权限选择 <strong>Restricted</strong>，在 <strong>Tunnels</strong> 中授予 <strong>Read</strong> 和 <strong>Use</strong>。其他权限保留 <strong>None</strong>。</li>
+      <li>创建后复制一次性显示的完整 <code>sk-…</code> 密钥，在下一步粘贴到本机软件。已经关闭创建弹窗且没有保留完整值时，创建一把新运行密钥即可复用原隧道。</li>
+    </ol>
+    <p><a href="https://platform.openai.com/settings/organization/api-keys">打开 API 密钥页</a> · <a href="https://github.com/openai/tunnel-client/blob/master/docs/permissions.md#creating-keys">官方运行密钥权限</a></p>
+  </section>
+  <section id="windows">
+    <h2>3. 在 Windows 连接选定的文件夹</h2>
+    <ol>
+      <li>双击 EXE。点击 <strong>浏览…</strong>，选中允许 Dot 读取和修改的目录。授权包含它的子文件夹。</li>
+      <li>填写第 1 步的隧道 ID 和第 2 步的运行密钥，点 <strong>连接</strong>。配置随连接保存，密钥由 Windows 为当前用户加密。</li>
+      <li>等待左侧状态显示 <strong>已连接云端</strong>，保持电脑在线并让窗口继续运行。可以最小化。</li>
+    </ol>
+  </section>
+  <section id="plugin">
+    <h2>4. 在 ChatGPT 网页端创建本地文件夹插件</h2>
+    <p>先让 Windows 窗口保持<strong>已连接云端</strong>。由 Business 工作区的 Owner 或 Admin 在 ChatGPT <strong>网页版</strong>切到 Dot 所在工作区，打开<strong>插件 → ＋ → 添加自定义 MCP 服务器</strong>。</p>
+    <h3>逐项填写「新建自定义插件」</h3>
+    <table>
+      <thead><tr><th scope="col">表单字段</th><th scope="col">怎么选</th></tr></thead>
+      <tbody>
+        <tr><td>图标（可选）</td><td>可留空。若上传图标，使用不超过 10 KB 的 PNG。出现「图标过大」时可移除图标后再提交。</td></tr>
+        <tr><td>自定义名字</td><td><strong>本地工作文件夹</strong>。后续可以用这个名称让 Dot 调用插件。</td></tr>
+        <tr><td>描述（可选）</td><td>通过 MCP 读取和修改选定 Windows 工作目录中的文件。</td></tr>
+        <tr><td>连接</td><td>选择 <strong>隧道</strong>。服务端由本机 EXE 启动，表单里的服务器 URL 无需填写。</td></tr>
+        <tr><td>可用隧道</td><td>选择你创建的 <code>dot-local-files</code>，按名称和隧道 ID 核对。列表里的「浏览器使用：Chrome」属于浏览器工具。如果专用隧道没显示，点 <strong>改用隧道 ID</strong>，粘贴同一个 <code>tunnel_…</code> ID。</td></tr>
+        <tr><td>身份验证</td><td>选择 <strong>无身份验证（No authentication）</strong>。本方案的文件 MCP 没有独立 OAuth 登录，运行密钥只填在 Windows 窗口。</td></tr>
+        <tr><td>风险确认</td><td>读完提示后，勾选 <strong>我已了解，并希望继续</strong>，点 <strong>创建</strong>。</td></tr>
+      </tbody>
+    </table>
+    <h3>创建后确认工具和使用权限</h3>
+    <ol>
+      <li>打开插件详情，确认发现了三个工具。<code>list_allowed_directories</code> 查询授权目录，<code>read_text_file</code> 读取文本，<code>write_file</code> 写入文件。</li>
+      <li>如果插件仍是草稿，由工作区管理员按后台提示发布或启用给对应用户。如果插件页提供「安装」按钮，先安装给自己。需要单独检查时，可以在普通 ChatGPT 对话中输入 <code>@</code> 选中插件，先让它列出授权目录。</li>
+      <li>切到同一工作区的 Dot，按第 5 节做读取和写回测试。</li>
+    </ol>
+    <h3>创建失败时检查哪里</h3>
+    <ul>
+      <li><strong>没有添加按钮</strong>　核对是不是 ChatGPT 网页版、当前工作区是否正确，以及账号是不是该 Business 工作区的 Owner 或 Admin。</li>
+      <li><strong>选不到专用隧道，或手填 ID 后仍报错</strong>　核对隧道是否关联到当前 ChatGPT 工作区，以及操作账号是否有 <code>Tunnels Read + Use</code>。手填 ID 仍使用相同权限。</li>
+      <li><strong>创建后找不到文件工具</strong>　核对隧道 ID 和身份验证选项，确认 EXE 持续显示「已连接云端」，再重新发现工具。如果普通 ChatGPT 对话能调用、Dot 找不到，检查插件是否对该用户启用，以及 Dot 是否在同一工作区。</li>
+    </ul>
+    <p><a href="https://chatgpt.com/plugins">打开 ChatGPT 插件页</a> · <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">官方创建插件步骤</a></p>
+  </section>
+  <section id="verify">
+    <h2>5. 用云端 Dot 验证读取与写入</h2>
+    <p>在 Dot 对话里发送下面这段。第一次可以先用临时工作目录。</p>
+    <blockquote>请在云端调用「本地工作文件夹」插件。先用 list_allowed_directories 告诉我获准访问的目录。然后在目录里新建一个不重名的测试文本，写入“连接成功”，再用 read_text_file 读回并告诉我文件名和内容。如果插件不可用，请告诉我原因。请不要创建 Codex 或 Work 任务。</blockquote>
+    <p>Dot 返回目录和文本后，在 Windows 资源管理器确认该文件确实出现在授权目录。这个测试同时验证插件、隧道和本机写入。单独看到软件显示「已连接云端」只代表隧道轮询成功。</p>
+    <p>Dot 调用文件插件可以直接在云端完成文件任务。Dot 自身的用量仍按套餐计算，另外启动或管理 Work、Codex 任务会计入对应产品用量。<a href="https://learn.chatgpt.com/docs/dots">Dots 官方用量说明</a></p>
+  </section>
+  <section id="help">
+    <h2>日常使用与常见问题</h2>
+    <table>
+      <thead><tr><th scope="col">情况</th><th scope="col">怎么处理</th></tr></thead>
+      <tbody>
+        <tr><td>下次启动</td><td>双击 EXE，核对目录后点「连接」。同一 Windows 用户已保存的密钥可以留空。</td></tr>
+        <tr><td>换文件或目录</td><td>同一授权目录内，直接告诉 Dot 文件名或相对路径。更换授权目录时等任务结束，再点「断开 → 浏览… → 连接」。</td></tr>
+        <tr><td>换密钥</td><td>断开后输入新密钥，再点「连接」。插件和隧道 ID 可以继续用。</td></tr>
+        <tr><td>迁移到另一台电脑</td><td>先断开旧电脑，在新电脑打开 EXE 并选择新目录。重新输入原隧道 ID 和有效运行密钥。每条隧道一次只运行一个客户端。</td></tr>
+        <tr><td>认证失败（401 / 403）</td><td>核对完整密钥、Platform 组织及 Tunnels Read + Use 权限。确定权限后断开并重连。</td></tr>
+        <tr><td>一直连接中</td><td>查看窗口日志，确认能访问 <code>api.openai.com:443</code>。软件会读取 Windows 当前用户启用的本地 HTTP 代理配置。</td></tr>
+        <tr><td>插件列表找不到隧道</td><td>检查隧道是否关联当前 ChatGPT 工作区，以及创建者是否有 Tunnels Read + Use。确认 Windows 窗口已连通后再刷新插件页。</td></tr>
+        <tr><td>插件创建后看不到文件工具</td><td>核对所选隧道 ID、插件身份验证和工作区启用状态。保持 EXE 运行后重新发现工具。</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</html>

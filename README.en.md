@@ -32,3 +32,24 @@ Your workspace needs access to Dots and custom MCP plugins. Business workspace o
 - **Rotate the runtime key**　Disconnect, enter the new key, and reconnect.
 
 For connection or plugin discovery errors, open **连接日志** (Connection log) and follow the setup guide.
+
+## Build from source
+
+Use Windows 10 or 11 x64 with Windows PowerShell 5.1, the Windows .NET Framework 4.x, and [Node.js 24 LTS](https://nodejs.org/) with npm on PATH. The build machine needs Node.js and npm. The resulting executable bundles its runtime. The first build needs access to the Node.js website, npm, and GitHub.
+
+```powershell
+git clone https://github.com/gao-428/dot-local-files-windows.git
+cd dot-local-files-windows
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
+```
+
+The build installs locked npm dependencies, verifies the downloaded Node.js and tunnel client, packages the executable, and runs a local GUI smoke test. The result is `dist/Dot-Local-Files-Windows-x64-v3.exe`. Building requires no tunnel ID or runtime API key.
+
+| What to change | Files |
+| --- | --- |
+| Window layout, controls, and status text | [Dot-Files.ps1](Dot-Files.ps1) |
+| Tunnel, proxy, and filesystem service startup | [Connect-Dot.ps1](Connect-Dot.ps1), [start.mjs](start.mjs) |
+| EXE launcher, extraction, and packaging | [DotExeLauncher.cs](DotExeLauncher.cs), [Build.ps1](Build.ps1) |
+| Built-in setup guide | [Guide.html](Guide.html) |
+
+Run the build again after editing. Keep the UTF-8 BOM in `Dot-Files.ps1` so Windows PowerShell 5.1 reads the Chinese strings correctly. The folder setting and encrypted runtime key live in the current Windows user's local application data directory.
