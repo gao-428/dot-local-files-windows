@@ -7,3 +7,6 @@
 /connection.json
 /.env
 /.env.*
+
+/connection-v2.json
+/health-*.url

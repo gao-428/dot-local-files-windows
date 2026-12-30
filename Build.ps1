@@ -45,7 +45,7 @@ $build = Join-Path $cache ([guid]::NewGuid().ToString('N'))
 $stage = Join-Path $build 'payload'
 [void][IO.Directory]::CreateDirectory($stage)
 try {
-    $sourceFiles = 'Dot-Files.ps1', 'Connect-Dot.ps1', 'start.mjs', 'Guide.html', 'package.json', 'package-lock.json'
+    $sourceFiles = 'Dot-Files.ps1', 'Connect-Dot.ps1', 'ConnectionSettings.ps1', 'start.mjs', 'Guide.html', 'package.json', 'package-lock.json'
     foreach ($name in $sourceFiles) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage
     }
@@ -71,9 +71,19 @@ try {
         $archive.Dispose()
     }
 
+    # Run isolated compatibility checks using the exact staged Node binary and
+    # dependency tree. No real settings, credentials or tunnel are needed.
+    & (Join-Path $stage 'node.exe') (Join-Path $PSScriptRoot 'tests\offline-smoke.mjs') $stage --client-roots
+    if ($LASTEXITCODE -ne 0) { throw 'Offline MCP compatibility test failed.' }
+    $powerShell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    & $powerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tests\Test-ConnectionSettings.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Connection settings test failed.' }
+    & $powerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'tests\arch\Test-ControlPlane.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Connection control plane test failed.' }
+
     $payload = Join-Path $build 'payload.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $payload, [IO.Compression.CompressionLevel]::Optimal, $false)
-    $filename = 'Dot-Local-Files-Windows-x64-v3.exe'
+    $filename = 'Dot-Local-Files-Windows-x64-candidate.exe'
     $temporaryExe = Join-Path $build $filename
     $launcher = Join-Path $PSScriptRoot 'DotExeLauncher.cs'
     & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
@@ -85,7 +95,10 @@ try {
     if ($test.ExitCode -ne 0) { throw "Packaged GUI smoke test failed with exit code $($test.ExitCode)." }
     $output = Join-Path $dist $filename
     Move-Item -LiteralPath $temporaryExe -Destination $output -Force
+    $hash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText(($output + '.sha256'), "$hash  $filename" + [Environment]::NewLine, [Text.Encoding]::ASCII)
     Write-Host "Built and tested $output"
+    Write-Host "SHA-256: $hash"
 } finally {
     $resolved = (Resolve-Path -LiteralPath $build).Path
     $cacheRoot = (Resolve-Path -LiteralPath $cache).Path + [IO.Path]::DirectorySeparatorChar

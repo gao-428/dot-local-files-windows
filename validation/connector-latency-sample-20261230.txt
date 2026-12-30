@@ -1,0 +1,51 @@
+{
+  "check": "current connected MCP end-to-end only; running executable version not confirmed; 100000 bytes UTF-8 synthetic",
+  "samples": [
+    {
+      "round": 1,
+      "writeMs": 4767,
+      "readMs": 4456,
+      "listMs": 1246,
+      "equal": true,
+      "listed": true
+    },
+    {
+      "round": 2,
+      "writeMs": 2778,
+      "readMs": 2354,
+      "listMs": 1416,
+      "equal": true,
+      "listed": true
+    },
+    {
+      "round": 3,
+      "writeMs": 2909,
+      "readMs": 2056,
+      "listMs": 797,
+      "equal": true,
+      "listed": true
+    },
+    {
+      "round": 4,
+      "writeMs": 2477,
+      "readMs": 2342,
+      "listMs": 1072,
+      "equal": true,
+      "listed": true
+    },
+    {
+      "round": 5,
+      "writeMs": 2448,
+      "readMs": 3000,
+      "listMs": 738,
+      "equal": true,
+      "listed": true
+    }
+  ],
+  "medianMs": {
+    "write": 2778,
+    "read": 2354,
+    "list": 1072
+  },
+  "allPass": true
+}

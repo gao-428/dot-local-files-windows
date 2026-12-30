@@ -1,10 +1,12 @@
 # Dot Local Files for Windows
 
+> **Optimization candidate (2026-12-30)**: based on c3d8f24, no separate binary release yet. The download links below are for the original v3 release. Build this candidate from the files here; it uses a distinct output filename. See the [optimization and validation report](OPTIMIZATION-REPORT.md) before testing on Windows.
+
 [简体中文](README.md) · **English**
 
 Give your cloud-based ChatGPT Dot read and write access to a folder you select on Windows through an OpenAI Secure MCP Tunnel. The executable bundles Node.js, the filesystem service, and the tunnel client. Double-click it to open the Chinese-language desktop interface.
 
-![Windows client showing connection status on the left and folder, tunnel, and key settings on the right](gui-preview.png)
+![Windows client showing connection status on the left and folder, tunnel, and key settings on the right](https://raw.githubusercontent.com/gao-428/dot-local-files-windows/c3d8f24c9718e4c71ff392f4f43cc424b33a236b/gui-preview.png)
 
 ## Downloads
 
@@ -43,7 +45,7 @@ cd dot-local-files-windows
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
 ```
 
-The build installs locked npm dependencies, verifies the downloaded Node.js and tunnel client, packages the executable, and runs a local GUI smoke test. The result is `dist/Dot-Local-Files-Windows-x64-v3.exe`. Building requires no tunnel ID or runtime API key.
+The build installs locked npm dependencies, verifies the downloaded Node.js and tunnel client, packages the executable, and runs a local GUI smoke test. The result is `dist/Dot-Local-Files-Windows-x64-candidate.exe`. Building requires no tunnel ID or runtime API key.
 
 | What to change | Files |
 | --- | --- |

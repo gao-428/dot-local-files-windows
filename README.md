@@ -1,10 +1,12 @@
 # Dot 本地文件连接
 
+> **优化候选版（2026-12-30）**：基于 c3d8f24，尚未发布独立 Release。下面的官方下载链接仍指向原版 v3，不是本候选版。候选版从此目录的源码构建，输出独立文件名，先阅读 [优化及验收报告](OPTIMIZATION-REPORT.md)，再在 Windows 10/11 x64 上退出旧客户端并使用独立测试目录验收。
+
 **简体中文** · [English](README.en.md)
 
 让云端 ChatGPT Dot 通过安全隧道读写你在 Windows 上选定的文件夹。客户端内置 Node.js、文件服务和隧道客户端，下载 EXE 后双击即可打开中文界面。
 
-![Windows 客户端截图，左侧显示连接状态，右侧可选择文件夹并填写隧道和密钥](gui-preview.png)
+![Windows 客户端截图，左侧显示连接状态，右侧可选择文件夹并填写隧道和密钥](https://raw.githubusercontent.com/gao-428/dot-local-files-windows/c3d8f24c9718e4c71ff392f4f43cc424b33a236b/gui-preview.png)
 
 ## 下载
 
@@ -43,7 +45,7 @@ cd dot-local-files-windows
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
 ```
 
-构建脚本会按锁文件安装依赖，校验下载的 Node.js 与隧道客户端，再打包并启动一次本地界面自检。生成文件在 `dist/Dot-Local-Files-Windows-x64-v3.exe`。构建不需要隧道 ID 或运行密钥。
+构建脚本会按锁文件安装依赖，校验下载的 Node.js 与隧道客户端，再打包并启动一次本地界面自检。生成文件在 `dist/Dot-Local-Files-Windows-x64-candidate.exe`。构建不需要隧道 ID 或运行密钥。
 
 | 要修改的部分 | 对应文件 |
 | --- | --- |

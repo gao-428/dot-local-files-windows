@@ -1,0 +1,2228 @@
+{
+  "baseline_commit": "c3d8f24c9718e4c71ff392f4f43cc424b33a236b",
+  "environment": "Isolated Linux cloud; no Windows GUI or live tunnel; Node v24.16.0 (verified official Linux binary); PS7.5.4",
+  "checks": {
+    "mcp": 29,
+    "mcp_with_client_roots": 30,
+    "control_plane": 27,
+    "settings": 8,
+    "syntax_ps_files": 6
+  },
+  "tool_contract": {
+    "same_names_input_output_and_annotations_except_descriptions": true,
+    "names": [
+      "read_file",
+      "read_text_file",
+      "read_media_file",
+      "read_multiple_files",
+      "write_file",
+      "append_file",
+      "edit_file",
+      "create_directory",
+      "list_directory",
+      "list_directory_with_sizes",
+      "directory_tree",
+      "move_file",
+      "copy_file",
+      "search_files",
+      "get_file_info",
+      "list_allowed_directories"
+    ],
+    "baseline": [
+      {
+        "name": "read_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "tail": {
+              "description": "If provided, returns only the last N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "head": {
+              "description": "If provided, returns only the first N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "read_text_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "tail": {
+              "description": "If provided, returns only the last N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "head": {
+              "description": "If provided, returns only the first N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "read_media_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The image, audio or other file to read as base64. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image",
+                          "audio"
+                        ]
+                      },
+                      "data": {
+                        "type": "string"
+                      },
+                      "mimeType": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "data",
+                      "mimeType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "resource"
+                      },
+                      "resource": {
+                        "type": "object",
+                        "properties": {
+                          "uri": {
+                            "type": "string"
+                          },
+                          "mimeType": {
+                            "type": "string"
+                          },
+                          "blob": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "uri",
+                          "blob"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "resource"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "read_multiple_files",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "paths": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Array of file paths to read. Each path must be a string pointing to a valid file within allowed directories."
+            }
+          },
+          "required": [
+            "paths"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "write_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to create, or to overwrite if it exists; its parent directory must exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "content": {
+              "type": "string",
+              "description": "The complete text the file will contain, replacing any it had"
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "append_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to append to; it is created if it does not exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "content": {
+              "type": "string",
+              "description": "Text to append, exactly as given. No newline is added: end it with \\n if the next append should start on a new line."
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "edit_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The text file to edit. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "edits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "oldText": {
+                    "type": "string",
+                    "description": "Text to search for - must match exactly"
+                  },
+                  "newText": {
+                    "type": "string",
+                    "description": "Text to replace with"
+                  }
+                },
+                "required": [
+                  "oldText",
+                  "newText"
+                ]
+              },
+              "description": "The replacements to make, applied in order, each to the result of the ones before it. If any one has no match, none is written."
+            },
+            "dryRun": {
+              "default": false,
+              "description": "Preview changes using git-style diff format",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path",
+            "edits"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "create_directory",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to create, with any missing parents; an existing directory is left as is. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_directory",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_directory_with_sizes",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "sortBy": {
+              "default": "name",
+              "description": "Sort entries by name or size",
+              "type": "string",
+              "enum": [
+                "name",
+                "size"
+              ]
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "directory_tree",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory at the root of the tree. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "excludePatterns": {
+              "default": [],
+              "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "depth": {
+              "description": "How many levels to descend: 1 lists only the entries directly in path. Directories at the last level have no children array. Omit for the whole tree.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "move_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "source": {
+              "type": "string",
+              "description": "The file or directory to move or rename. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "destination": {
+              "type": "string",
+              "description": "Its new path, including the name; nothing may exist there yet. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "source",
+            "destination"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "copy_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "source": {
+              "type": "string",
+              "description": "The file to copy"
+            },
+            "destination": {
+              "type": "string",
+              "description": "Where to create the copy; nothing may exist there yet"
+            }
+          },
+          "required": [
+            "source",
+            "destination"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "search_files",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to search under. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "pattern": {
+              "type": "string",
+              "description": "Glob matched against each entry's path relative to path, never its content: '*.ts' matches directly under path, '**/*.ts' at any depth."
+            },
+            "excludePatterns": {
+              "default": [],
+              "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "path",
+            "pattern"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "get_file_info",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file or directory to describe. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_allowed_directories",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {}
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "name": "read_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "tail": {
+              "description": "If provided, returns only the last N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "head": {
+              "description": "If provided, returns only the first N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "read_text_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "tail": {
+              "description": "If provided, returns only the last N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "head": {
+              "description": "If provided, returns only the first N lines of the file",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "read_media_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The image, audio or other file to read as base64. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image",
+                          "audio"
+                        ]
+                      },
+                      "data": {
+                        "type": "string"
+                      },
+                      "mimeType": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "data",
+                      "mimeType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "resource"
+                      },
+                      "resource": {
+                        "type": "object",
+                        "properties": {
+                          "uri": {
+                            "type": "string"
+                          },
+                          "mimeType": {
+                            "type": "string"
+                          },
+                          "blob": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "uri",
+                          "blob"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "resource"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "read_multiple_files",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "paths": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Array of file paths to read. Each path must be a string pointing to a valid file within allowed directories."
+            }
+          },
+          "required": [
+            "paths"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "write_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to create, or to overwrite if it exists; its parent directory must exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "content": {
+              "type": "string",
+              "description": "The complete text the file will contain, replacing any it had"
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "append_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file to append to; it is created if it does not exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "content": {
+              "type": "string",
+              "description": "Text to append, exactly as given. No newline is added: end it with \\n if the next append should start on a new line."
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "edit_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The text file to edit. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "edits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "oldText": {
+                    "type": "string",
+                    "description": "Text to search for. It matches the file's text exactly, except that line endings (LF or CRLF) never matter; when there is no exact match, a run of whole lines matches if each line is equal once leading and trailing whitespace is ignored, and newText then takes the file's indentation. Whitespace inside a line must match."
+                  },
+                  "newText": {
+                    "type": "string",
+                    "description": "Text to replace with"
+                  }
+                },
+                "required": [
+                  "oldText",
+                  "newText"
+                ]
+              },
+              "description": "The replacements to make, applied in order, each to the result of the ones before it. If any one has no match, none is written."
+            },
+            "dryRun": {
+              "default": false,
+              "description": "Preview changes using git-style diff format",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path",
+            "edits"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "create_directory",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to create, with any missing parents; an existing directory is left as is. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_directory",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_directory_with_sizes",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "sortBy": {
+              "default": "name",
+              "description": "Sort entries by name or size",
+              "type": "string",
+              "enum": [
+                "name",
+                "size"
+              ]
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "directory_tree",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory at the root of the tree. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "excludePatterns": {
+              "default": [],
+              "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "depth": {
+              "description": "How many levels to descend: 1 lists only the entries directly in path. Directories at the last level have no children array. Omit for the whole tree.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "move_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "source": {
+              "type": "string",
+              "description": "The file or directory to move or rename. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "destination": {
+              "type": "string",
+              "description": "Its new path, including the name; nothing may exist there yet. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "source",
+            "destination"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "copy_file",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "source": {
+              "type": "string",
+              "description": "The file to copy"
+            },
+            "destination": {
+              "type": "string",
+              "description": "Where to create the copy; nothing may exist there yet"
+            }
+          },
+          "required": [
+            "source",
+            "destination"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "search_files",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The directory to search under. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            },
+            "pattern": {
+              "type": "string",
+              "description": "Glob matched against each entry's path relative to path, never its content: '*.ts' matches directly under path, '**/*.ts' at any depth."
+            },
+            "excludePatterns": {
+              "default": [],
+              "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "path",
+            "pattern"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "get_file_info",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "The file or directory to describe. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_allowed_directories",
+        "inputSchema": {
+          "type": "object",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {}
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      }
+    ]
+  },
+  "paired_runs": [
+    {
+      "project": "baseline",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 504.042,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 1.496,
+          "p95": 3.844
+        },
+        "read": {
+          "n": 30,
+          "p50": 12.249,
+          "p95": 33.239
+        },
+        "write": {
+          "n": 30,
+          "p50": 6.543,
+          "p95": 17.271
+        },
+        "list": {
+          "n": 30,
+          "p50": 2.335,
+          "p95": 10.423
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.4.1"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    },
+    {
+      "project": "candidate",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 840.316,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 6.118,
+          "p95": 13.862
+        },
+        "read": {
+          "n": 30,
+          "p50": 18.607,
+          "p95": 36.572
+        },
+        "write": {
+          "n": 30,
+          "p50": 10.942,
+          "p95": 19.823
+        },
+        "list": {
+          "n": 30,
+          "p50": 3.656,
+          "p95": 8.016
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.5.0"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    },
+    {
+      "project": "baseline",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 609.757,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 2.193,
+          "p95": 7.967
+        },
+        "read": {
+          "n": 30,
+          "p50": 10.304,
+          "p95": 19.018
+        },
+        "write": {
+          "n": 30,
+          "p50": 5.779,
+          "p95": 18.751
+        },
+        "list": {
+          "n": 30,
+          "p50": 2.075,
+          "p95": 4.207
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.4.1"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    },
+    {
+      "project": "candidate",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 586.549,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 3.717,
+          "p95": 6.434
+        },
+        "read": {
+          "n": 30,
+          "p50": 14.671,
+          "p95": 26.169
+        },
+        "write": {
+          "n": 30,
+          "p50": 8.766,
+          "p95": 24.173
+        },
+        "list": {
+          "n": 30,
+          "p50": 3.491,
+          "p95": 15.602
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.5.0"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    },
+    {
+      "project": "baseline",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 611.422,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 2.376,
+          "p95": 4.675
+        },
+        "read": {
+          "n": 30,
+          "p50": 15.423,
+          "p95": 24.702
+        },
+        "write": {
+          "n": 30,
+          "p50": 7.568,
+          "p95": 12.912
+        },
+        "list": {
+          "n": 30,
+          "p50": 3.267,
+          "p95": 7.822
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.4.1"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    },
+    {
+      "project": "candidate",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 583.813,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 3.808,
+          "p95": 7.316
+        },
+        "read": {
+          "n": 30,
+          "p50": 10.755,
+          "p95": 21.435
+        },
+        "write": {
+          "n": 30,
+          "p50": 6.789,
+          "p95": 18.605
+        },
+        "list": {
+          "n": 30,
+          "p50": 2.169,
+          "p95": 4.027
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.5.0"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    },
+    {
+      "project": "baseline",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 657.148,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 1.861,
+          "p95": 5.097
+        },
+        "read": {
+          "n": 30,
+          "p50": 13.284,
+          "p95": 25.815
+        },
+        "write": {
+          "n": 30,
+          "p50": 7.656,
+          "p95": 15.543
+        },
+        "list": {
+          "n": 30,
+          "p50": 3.253,
+          "p95": 6.033
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.4.1"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    },
+    {
+      "project": "candidate",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact"
+      ],
+      "timingsMs": {
+        "init": 595.296,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 5.732,
+          "p95": 10.569
+        },
+        "read": {
+          "n": 30,
+          "p50": 12.528,
+          "p95": 26.147
+        },
+        "write": {
+          "n": 30,
+          "p50": 7.794,
+          "p95": 18.152
+        },
+        "list": {
+          "n": 30,
+          "p50": 4.548,
+          "p95": 10.754
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.5.0"
+      },
+      "bytes": 100000,
+      "status": "pass"
+    }
+  ],
+  "long_line_runs": [
+    {
+      "project": "baseline",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact",
+        "Long-line head/tail return exactly the same 1 MiB fixture"
+      ],
+      "timingsMs": {
+        "init": 635.32,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 2.949,
+          "p95": 4.437
+        },
+        "read": {
+          "n": 30,
+          "p50": 20.146,
+          "p95": 70.277
+        },
+        "write": {
+          "n": 30,
+          "p50": 8.875,
+          "p95": 20.908
+        },
+        "list": {
+          "n": 30,
+          "p50": 4.016,
+          "p95": 29.955
+        },
+        "longLine_head": {
+          "n": 3,
+          "p50": 1608.232,
+          "p95": 1678.112
+        },
+        "longLine_tail": {
+          "n": 3,
+          "p50": 481.319,
+          "p95": 609.354
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.4.1"
+      },
+      "bytes": 100000,
+      "longLineBytes": 1048576,
+      "status": "pass"
+    },
+    {
+      "project": "candidate",
+      "platform": "linux",
+      "node": "v24.16.0",
+      "checks": [
+        "MCP initialize",
+        "Exact 16 legacy tools available",
+        "Allowed root",
+        "No new delete tools",
+        "Media byte preservation",
+        "Create nested directory",
+        "Write Chinese CRLF",
+        "Read exact text",
+        "Legacy read_file",
+        "Direct delete_file call denied and file intact",
+        "Direct delete_directory call denied and directory intact",
+        "First-line read",
+        "Last-line read",
+        "Dry run unchanged",
+        "Edit actual file",
+        "Append exact bytes",
+        "Copy exact bytes",
+        "Move preserves bytes",
+        "List directory",
+        "List with size",
+        "Tree",
+        "Search",
+        "File metadata",
+        "Multiple read",
+        "Outside read denied",
+        "Outside write denied and intact",
+        "Outside move denied and source intact",
+        "Symlink outside denied",
+        "30 repetitions each: fixed-size write/read/list; read content exact",
+        "Long-line head/tail return exactly the same 1 MiB fixture"
+      ],
+      "timingsMs": {
+        "init": 768.685,
+        "listWithOutsideSymlink": {
+          "n": 20,
+          "p50": 8.503,
+          "p95": 18.356
+        },
+        "read": {
+          "n": 30,
+          "p50": 15.418,
+          "p95": 49.611
+        },
+        "write": {
+          "n": 30,
+          "p50": 8.827,
+          "p95": 20.36
+        },
+        "list": {
+          "n": 30,
+          "p50": 4.147,
+          "p95": 9.147
+        },
+        "longLine_head": {
+          "n": 3,
+          "p50": 118.891,
+          "p95": 122.163
+        },
+        "longLine_tail": {
+          "n": 3,
+          "p50": 78.105,
+          "p95": 100.505
+        }
+      },
+      "serverInfo": {
+        "name": "secure-filesystem-server",
+        "version": "2.5.0"
+      },
+      "bytes": 100000,
+      "longLineBytes": 1048576,
+      "status": "pass"
+    }
+  ],
+  "client_roots_run": {
+    "project": "candidate",
+    "platform": "linux",
+    "node": "v24.16.0",
+    "checks": [
+      "MCP initialize",
+      "Exact 16 legacy tools available",
+      "Allowed root",
+      "Broader client root request received and confined",
+      "No new delete tools",
+      "Media byte preservation",
+      "Create nested directory",
+      "Write Chinese CRLF",
+      "Read exact text",
+      "Legacy read_file",
+      "Direct delete_file call denied and file intact",
+      "Direct delete_directory call denied and directory intact",
+      "First-line read",
+      "Last-line read",
+      "Dry run unchanged",
+      "Edit actual file",
+      "Append exact bytes",
+      "Copy exact bytes",
+      "Move preserves bytes",
+      "List directory",
+      "List with size",
+      "Tree",
+      "Search",
+      "File metadata",
+      "Multiple read",
+      "Outside read denied",
+      "Outside write denied and intact",
+      "Outside move denied and source intact",
+      "Symlink outside denied",
+      "30 repetitions each: fixed-size write/read/list; read content exact"
+    ],
+    "timingsMs": {
+      "init": 958.798,
+      "listWithOutsideSymlink": {
+        "n": 20,
+        "p50": 7.402,
+        "p95": 13.191
+      },
+      "read": {
+        "n": 30,
+        "p50": 29.634,
+        "p95": 65.145
+      },
+      "write": {
+        "n": 30,
+        "p50": 13.48,
+        "p95": 21.109
+      },
+      "list": {
+        "n": 30,
+        "p50": 5.482,
+        "p95": 10.63
+      }
+    },
+    "serverInfo": {
+      "name": "secure-filesystem-server",
+      "version": "2.5.0"
+    },
+    "bytes": 100000,
+    "status": "pass"
+  }
+}

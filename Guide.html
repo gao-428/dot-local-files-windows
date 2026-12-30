@@ -38,7 +38,7 @@
   </nav>
   <section id="prerequisites">
     <h2>开始前</h2>
-    <p>这套方案让云端 Dot 通过工作区插件调用 Windows 上的文件服务。将 <code>Dot-Local-Files-Windows-x64-v3.exe</code> 与本说明一起转发即可。首次使用需要为自己的工作区配置隧道和插件。</p>
+    <p>这套方案让云端 Dot 通过工作区插件调用 Windows 上的文件服务。将 <code>Dot-Local-Files-Windows-x64-candidate.exe</code> 与本说明一起转发即可。首次使用需要为自己的工作区配置隧道和插件。此版为待 Windows 实机验收的候选版，请先关闭旧连接窗口，再使用独立测试目录和测试隧道验收。</p>
     <ul>
       <li>准备一台 Windows 10 或 Windows 11 x64 电脑。EXE 已内置 Node.js、文件服务和隧道客户端。</li>
       <li>准备一个已启用 Dots 的 ChatGPT Business 工作区。创建和发布自定义 MCP 插件需要工作区 Owner 或 Admin 权限。</li>
@@ -91,7 +91,7 @@
     </table>
     <h3>创建后确认工具和使用权限</h3>
     <ol>
-      <li>打开插件详情，确认发现了三个工具。<code>list_allowed_directories</code> 查询授权目录，<code>read_text_file</code> 读取文本，<code>write_file</code> 写入文件。</li>
+      <li>打开插件详情，至少核对以下三个核心工具（以插件实际发现的工具为准）。<code>list_allowed_directories</code> 查询授权目录，<code>read_text_file</code> 读取文本，<code>write_file</code> 写入文件。</li>
       <li>如果插件仍是草稿，由工作区管理员按后台提示发布或启用给对应用户。如果插件页提供「安装」按钮，先安装给自己。需要单独检查时，可以在普通 ChatGPT 对话中输入 <code>@</code> 选中插件，先让它列出授权目录。</li>
       <li>切到同一工作区的 Dot，按第 5 节做读取和写回测试。</li>
     </ol>

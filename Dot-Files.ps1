@@ -6,10 +6,16 @@ Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
 $settingsDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Codex\Dot-Local-Files-Windows'
-$settingsPath = Join-Path $settingsDir 'connection.json'
-$folderPath = Join-Path $settingsDir 'folder.txt'
+. (Join-Path $PSScriptRoot 'ConnectionSettings.ps1')
 $script:worker = $null
-$script:healthPort = 18766
+$script:healthUrlFile = $null
+$script:healthUri = $null
+$script:healthGeneration = [long]0
+$script:healthProbe = $null
+$script:healthClient = $null
+$script:stdout = $null
+$script:stderr = $null
+$script:statusTone = $null
 $script:connected = $false
 
 $form = New-Object Windows.Forms.Form
@@ -142,6 +148,59 @@ $log.Visible = $false
 $script:logsExpanded = $false
 $extraHeight = [int][Math]::Round(116 * $form.DeviceDpi / 96)
 
+# Read at most a 64 KiB tail (plus the BOM check), even if a single line is huge.
+# Match Windows PowerShell's default text encoding when no BOM is present.
+function Get-LogTail([string]$file) {
+    if (!$file) { return }
+    $stream = $null
+    try {
+        $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+        $stream = [IO.File]::Open($file, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
+        $length = $stream.Length
+        $head = New-Object byte[] 3
+        $count = $stream.Read($head, 0, $head.Length)
+        $encoding = [Text.Encoding]::Default
+        $bomLength = 0
+        if ($count -ge 3 -and $head[0] -eq 239 -and $head[1] -eq 187 -and $head[2] -eq 191) {
+            $encoding = [Text.Encoding]::UTF8; $bomLength = 3
+        } elseif ($count -ge 2 -and $head[0] -eq 255 -and $head[1] -eq 254) {
+            $encoding = [Text.Encoding]::Unicode; $bomLength = 2
+        } elseif ($count -ge 2 -and $head[0] -eq 254 -and $head[1] -eq 255) {
+            $encoding = [Text.Encoding]::BigEndianUnicode; $bomLength = 2
+        }
+        $offset = [Math]::Max([long]$bomLength, $length - 65536)
+        # Preserve the alignment of UTF-16 code units.
+        if ($bomLength -eq 2 -and ($offset % 2)) { $offset++ }
+        [void]$stream.Seek($offset, [IO.SeekOrigin]::Begin)
+        $buffer = New-Object byte[] ([int][Math]::Max(0, $length - $offset))
+        $read = 0
+        while ($read -lt $buffer.Length) {
+            $n = $stream.Read($buffer, $read, $buffer.Length - $read)
+            if (!$n) { break }
+            $read += $n
+        }
+        $content = $encoding.GetString($buffer, 0, $read)
+        $lines = $content.TrimEnd([char]13, [char]10) -split '\r?\n'
+        # The beginning may be a partial line or multibyte character.
+        if ($offset -gt $bomLength -and $lines.Count -gt 1) { $lines = @($lines | Select-Object -Skip 1) }
+        $lines | Select-Object -Last 20
+    } catch {
+        # The child may be launching or rotating its log. Try again next refresh.
+    } finally {
+        if ($stream) { $stream.Dispose() }
+    }
+}
+
+function Update-ConnectionLog {
+    $lines = @(Get-LogTail $script:stdout) + @(Get-LogTail $script:stderr)
+    $latest = $lines -join [Environment]::NewLine
+    if ($log.Text -cne $latest) {
+        $log.Text = $latest
+        $log.SelectionStart = $log.TextLength
+        $log.ScrollToCaret()
+    }
+}
+
 function Set-LogsExpanded([bool]$expanded) {
     if ($script:logsExpanded -eq $expanded) { return }
     $script:logsExpanded = $expanded
@@ -155,10 +214,15 @@ function Set-LogsExpanded([bool]$expanded) {
     }
 }
 
-$logToggle.Add_LinkClicked({ Set-LogsExpanded (!$script:logsExpanded) })
+$logToggle.Add_LinkClicked({
+    if (!$script:logsExpanded -and $script:worker) { Update-ConnectionLog }
+    Set-LogsExpanded (!$script:logsExpanded)
+})
 
 function Set-Status($message, $tone = 'neutral') {
-    $status.Text = "●  $message"
+    $newText = "●  $message"
+    if ($status.Text -ceq $newText -and $script:statusTone -ceq $tone) { return }
+    $status.Text = $newText
     $colors = switch ($tone) {
         'success' { '#D6EEE4', '#17634E' }
         'error' { '#F6DAE2', '#852E48' }
@@ -167,11 +231,120 @@ function Set-Status($message, $tone = 'neutral') {
     }
     $status.BackColor = Color $colors[0]
     $status.ForeColor = Color $colors[1]
-    Set-Rounded $status 10
-    if ($tone -eq 'error') { Set-LogsExpanded $true }
+    $script:statusTone = $tone
+    if (!$status.Region) { Set-Rounded $status 10 }
+    if ($tone -eq 'error') {
+        if ($script:worker) { Update-ConnectionLog }
+        Set-LogsExpanded $true
+    }
 }
 
+$status.Add_SizeChanged({ Set-Rounded $status 10 })
 Set-Status '未连接'
+
+# The tunnel client binds port 0 itself and writes a private per-attempt URL.
+# Only accept an explicit HTTP loopback origin; never follow a remote URL.
+function Get-HealthMetricsUri([string]$file) {
+    if (!$file) { return }
+    $stream = $null
+    try {
+        $stream = [IO.File]::Open($file, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+        if ($stream.Length -le 0 -or $stream.Length -gt 256) { return }
+        $buffer = New-Object byte[] 257
+        $count = $stream.Read($buffer, 0, $buffer.Length)
+        if ($count -gt 256) { return }
+        $url = [Text.Encoding]::UTF8.GetString($buffer, 0, $count).Trim()
+        if ($url -cnotmatch '^http://127\.0\.0\.1:([1-9][0-9]{0,4})/?$') { return }
+        if ([int]$Matches[1] -gt 65535) { return }
+        return [uri]($url.TrimEnd('/') + '/metrics')
+    } catch {
+        # The tunnel may not yet have published its listener address.
+    } finally {
+        if ($stream) { $stream.Dispose() }
+    }
+}
+
+function New-HealthClient {
+    Add-Type -AssemblyName System.Net.Http
+    $handler = [Net.Http.HttpClientHandler]::new()
+    $handler.UseProxy = $false
+    $handler.AllowAutoRedirect = $false
+    $handler.UseCookies = $false
+    $client = [Net.Http.HttpClient]::new($handler, $true)
+    $client.Timeout = [TimeSpan]::FromSeconds(1)
+    $client.MaxResponseContentBufferSize = 1048576
+    return $client
+}
+
+function Reset-HealthProbe {
+    $script:healthGeneration++
+    if ($script:healthProbe) { $script:healthProbe.Cancel.Cancel() }
+    $script:healthUri = $null
+    if ($script:healthUrlFile) {
+        Remove-Item -LiteralPath $script:healthUrlFile -ErrorAction SilentlyContinue
+    }
+    $script:healthUrlFile = $null
+}
+
+function Start-HealthProbe {
+    if ($script:healthProbe) { return } # at most one in flight, including canceled old work
+    if (!$script:healthUri) { $script:healthUri = Get-HealthMetricsUri $script:healthUrlFile }
+    if (!$script:healthUri) { return }
+    $cancel = [Threading.CancellationTokenSource]::new()
+    try {
+        $task = $script:healthClient.GetAsync($script:healthUri, $cancel.Token)
+        $script:healthProbe = @{ Generation = $script:healthGeneration; Task = $task; Cancel = $cancel }
+    } catch {
+        $cancel.Dispose()
+        if ($script:connected) { Set-Status '连接中断，正在重试…' 'waiting' }
+    }
+}
+
+function Get-HealthState([string]$metrics, [long]$now) {
+    if ($metrics -match '(?m)^commands_poll_last_successful_timestamp_seconds\S* (\S+)') {
+        $last = [double]0
+        if ([double]::TryParse($Matches[1], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$last)) {
+            $age = $now - $last
+            if ($last -gt 0 -and $age -lt 90) { return 'connected' }
+        }
+    }
+    if ($metrics -match 'http_response_status_code="(401|403)"[^\r\n]*http_route="[^"]+/poll"') {
+        return 'auth'
+    }
+    return 'waiting'
+}
+
+function Receive-HealthProbe {
+    $probe = $script:healthProbe
+    if (!$probe -or !$probe.Task.IsCompleted) { return }
+    $script:healthProbe = $null
+    $metrics = ''
+    $response = $null
+    try {
+        # GetAsync completes only after buffering the bounded response body.
+        # The response is therefore not waiting on the network on the UI thread.
+        $response = $probe.Task.GetAwaiter().GetResult()
+        if ($response.IsSuccessStatusCode) {
+            $textTask = $response.Content.ReadAsStringAsync()
+            if ($textTask.IsCompleted) { $metrics = $textTask.GetAwaiter().GetResult() }
+        }
+    } catch {
+    } finally {
+        if ($response) { $response.Dispose() }
+        $probe.Cancel.Dispose()
+    }
+    if (!$script:worker -or $probe.Generation -ne $script:healthGeneration -or $script:worker.HasExited) { return }
+    switch (Get-HealthState $metrics ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())) {
+        'connected' {
+            $script:connected = $true
+            Set-Status '已连接云端' 'success'
+        }
+        'auth' { Set-Status '密钥认证失败' 'error' }
+        'waiting' {
+            if ($script:connected) { Set-Status '连接中断，正在重试…' 'waiting' }
+        }
+    }
+}
 
 function Save-Settings {
     if (!(Test-Path -LiteralPath $folder.Text -PathType Container)) { throw '请先选择存在的工作文件夹。' }
@@ -183,14 +356,11 @@ function Save-Settings {
         $secure = ConvertTo-SecureString $secret -AsPlainText -Force
         try { $encrypted = ConvertFrom-SecureString $secure } finally { $secure.Dispose() }
     } else {
-        if (!(Test-Path -LiteralPath $settingsPath)) { throw '首次连接需要输入运行密钥。' }
-        $saved = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+        $saved = Read-DotSettings -Directory $settingsDir
+        if (!$saved -or !$saved.EncryptedKey) { throw '首次连接需要输入运行密钥。' }
         $encrypted = $saved.EncryptedKey
-        if (!$encrypted) { throw '请输入运行密钥。' }
     }
-    [void][IO.Directory]::CreateDirectory($settingsDir)
-    @{ TunnelId = $id; EncryptedKey = $encrypted } | ConvertTo-Json | Set-Content -LiteralPath $settingsPath -Encoding UTF8
-    [IO.File]::WriteAllText($folderPath, $folder.Text)
+    Write-DotSettings -Directory $settingsDir -Folder $folder.Text -TunnelId $id -EncryptedKey $encrypted
     $keyBox.Clear()
 }
 
@@ -212,8 +382,12 @@ function Stop-Connection {
         $killer = Start-Process -FilePath "$env:SystemRoot\System32\taskkill.exe" -ArgumentList "/PID $($script:worker.Id) /T /F" -WindowStyle Hidden -Wait -PassThru
         if ($killer.ExitCode -ne 0 -and !$script:worker.HasExited) { throw '无法关闭连接进程，请重试。' }
     }
-    if ($script:worker) { $script:worker.Dispose() }
+    if ($script:worker) {
+        Update-ConnectionLog
+        $script:worker.Dispose()
+    }
     $script:worker = $null
+    Reset-HealthProbe
     $script:connected = $false
     Set-Running $false
     Set-Status '未连接'
@@ -233,18 +407,21 @@ $save.Add_Click({
 $connect.Add_Click({
     try {
         Save-Settings
-        $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-        $listener.Start()
-        try { $script:healthPort = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
+        if (!$script:healthClient) { $script:healthClient = New-HealthClient }
+        Reset-HealthProbe
+        $script:healthUrlFile = Join-Path $settingsDir ('health-' + [guid]::NewGuid().ToString('N') + '.url')
         $script:stdout = Join-Path $settingsDir 'connection-out.log'
         $script:stderr = Join-Path $settingsDir 'connection-error.log'
         $workerPath = Join-Path $PSScriptRoot 'Connect-Dot.ps1'
-        $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" -HealthPort {1}' -f $workerPath, $script:healthPort
+        $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" -HealthUrlFile "{1}"' -f $workerPath, $script:healthUrlFile
         $script:worker = Start-Process powershell.exe -ArgumentList $arguments -WindowStyle Hidden -RedirectStandardOutput $script:stdout -RedirectStandardError $script:stderr -PassThru
         Set-Status '正在连接…' 'waiting'
         $log.Clear()
         Set-Running $true
-    } catch { Set-Status '启动失败' 'error'; $log.Text = $_.Exception.Message }
+    } catch {
+        if (!$script:worker) { Reset-HealthProbe }
+        Set-Status '启动失败' 'error'; $log.Text = $_.Exception.Message
+    }
 })
 $disconnect.Add_Click({ try { Stop-Connection } catch { $log.Text = $_.Exception.Message } })
 $form.Add_FormClosing({
@@ -254,37 +431,23 @@ $form.Add_FormClosing({
 
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 1500
+# Fast completion polling is active only while asynchronous work is pending.
+$completionTimer = New-Object Windows.Forms.Timer
+$completionTimer.Interval = 100
+$completionTimer.Add_Tick({
+    Receive-HealthProbe
+    if (!$script:healthProbe) { $completionTimer.Stop() }
+})
 $timer.Add_Tick({
     if (!$script:worker) { return }
-    $lines = Get-Content -LiteralPath @($script:stdout, $script:stderr) -Tail 20 -ErrorAction SilentlyContinue
-    $latestLog = $lines -join [Environment]::NewLine
-    if ($log.Text -ne $latestLog) {
-        $log.Text = $latestLog
-        $log.SelectionStart = $log.TextLength
-        $log.ScrollToCaret()
-    }
     if ($script:worker.HasExited) {
         Stop-Connection
         Set-Status '连接已停止' 'error'
         return
     }
-    try {
-        $metrics = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$script:healthPort/metrics" -TimeoutSec 1
-        if ($metrics.Content -match '(?m)^commands_poll_last_successful_timestamp_seconds\S* (\S+)') {
-            $last = [double]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
-            $age = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $last
-            if ($last -gt 0 -and $age -lt 90) {
-                $script:connected = $true
-                Set-Status '已连接云端' 'success'
-                return
-            }
-        }
-        if ($metrics.Content -match 'http_response_status_code="(401|403)"[^\r\n]*http_route="[^"]+/poll"') {
-            Set-Status '密钥认证失败' 'error'
-            return
-        }
-    } catch {}
-    if ($script:connected) { Set-Status '连接中断，正在重试…' 'waiting' }
+    if ($script:logsExpanded) { Update-ConnectionLog }
+    Start-HealthProbe
+    if ($script:healthProbe) { $completionTimer.Start() }
 })
 
 if (!$SmokeTest) {
@@ -295,13 +458,27 @@ if (!$SmokeTest) {
         $mutex.Dispose()
         return
     }
-    if (Test-Path -LiteralPath $folderPath) { $folder.Text = [IO.File]::ReadAllText($folderPath) }
-    if (Test-Path -LiteralPath $settingsPath) {
-        try { $tunnel.Text = (Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json).TunnelId }
-        catch { $log.Text = '无法读取旧配置，请重新输入隧道 ID 和密钥。' }
+    try {
+        $saved = Read-DotSettings -Directory $settingsDir
+        if ($saved) {
+            $folder.Text = $saved.Folder
+            $tunnel.Text = $saved.TunnelId
+        }
+    } catch {
+        $log.Text = '无法读取配置，请重新选择文件夹并输入隧道 ID 和密钥。'
+        Set-Status '配置读取失败' 'error'
     }
-    $timer.Start()
-    try { [void]$form.ShowDialog() } finally { $timer.Dispose(); $form.Dispose(); $mutex.Dispose() }
+    try {
+        $timer.Start()
+        [void]$form.ShowDialog()
+    } finally {
+        $timer.Dispose()
+        $completionTimer.Dispose()
+        if ($script:healthClient) { $script:healthClient.Dispose() }
+        Receive-HealthProbe
+        $form.Dispose()
+        $mutex.Dispose()
+    }
 } else {
     if ($PreviewPath) {
         $folder.Text = 'D:\Projects\Dot Workspace'
@@ -318,6 +495,7 @@ if (!$SmokeTest) {
         } finally { $bitmap.Dispose() }
     }
     $timer.Dispose()
+    $completionTimer.Dispose()
     $form.Dispose()
     Write-Output 'WinForms controls initialized.'
 }
