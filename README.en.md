@@ -1,6 +1,6 @@
 # Dot Local Files for Windows
 
-> **Optimization candidate (2026-12-30)**: based on c3d8f24, no separate binary release yet. The download links below are for the original v3 release. Build this candidate from the files here; it uses a distinct output filename. See the [optimization and validation report](OPTIMIZATION-REPORT.md) before testing on Windows.
+> **[v3.1.0](https://github.com/gao-428/dot-local-files-windows/releases/tag/v3.1.0)** · Exit the previous client before upgrading. Verify the shared folder and tunnel ID before reconnecting.
 
 [简体中文](README.md) · **English**
 
@@ -12,8 +12,9 @@ Give your cloud-based ChatGPT Dot read and write access to a folder you select o
 
 | File | Purpose |
 | --- | --- |
-| [Windows x64 executable](https://github.com/gao-428/dot-local-files-windows/releases/latest/download/Dot-Local-Files-Windows-x64-v3.exe) | For Windows 10 or 11 on x64 |
-| [HTML setup guide (Chinese)](https://github.com/gao-428/dot-local-files-windows/releases/latest/download/Dot-Local-Files-Guide-zh-CN.html) | Open in a browser for field-by-field plugin setup |
+| [Windows x64 executable](https://github.com/gao-428/dot-local-files-windows/releases/download/v3.1.0/Dot-Local-Files-Windows-x64-candidate.exe) | For Windows 10 or 11 on x64 |
+| [HTML setup guide (Chinese)](https://github.com/gao-428/dot-local-files-windows/releases/download/v3.1.0/Guide.html) | Open in a browser for field-by-field plugin setup |
+| [SHA-256](https://github.com/gao-428/dot-local-files-windows/releases/download/v3.1.0/Dot-Local-Files-Windows-x64-candidate.exe.sha256) | Verify the Windows executable |
 
 [Browse all releases](https://github.com/gao-428/dot-local-files-windows/releases)
 

@@ -1,6 +1,6 @@
 # Dot 本地文件连接
 
-> **优化候选版（2026-12-30）**：基于 c3d8f24，尚未发布独立 Release。下面的官方下载链接仍指向原版 v3，不是本候选版。候选版从此目录的源码构建，输出独立文件名，先阅读 [优化及验收报告](OPTIMIZATION-REPORT.md)，再在 Windows 10/11 x64 上退出旧客户端并使用独立测试目录验收。
+> **[v3.1.0](https://github.com/gao-428/dot-local-files-windows/releases/tag/v3.1.0)** · 升级前请断开并退出旧客户端，重新连接前核对授权目录和隧道 ID。
 
 **简体中文** · [English](README.en.md)
 
@@ -12,8 +12,9 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Windows x64 EXE](https://github.com/gao-428/dot-local-files-windows/releases/latest/download/Dot-Local-Files-Windows-x64-v3.exe) | 适用于 Windows 10 / 11 x64 |
-| [中文 HTML 说明书](https://github.com/gao-428/dot-local-files-windows/releases/latest/download/Dot-Local-Files-Guide-zh-CN.html) | 下载后用浏览器打开，包含插件表单的逐项填写说明 |
+| [Windows x64 EXE](https://github.com/gao-428/dot-local-files-windows/releases/download/v3.1.0/Dot-Local-Files-Windows-x64-candidate.exe) | 适用于 Windows 10 / 11 x64 |
+| [中文 HTML 说明书](https://github.com/gao-428/dot-local-files-windows/releases/download/v3.1.0/Guide.html) | 下载后用浏览器打开，包含插件表单的逐项填写说明 |
+| [SHA-256](https://github.com/gao-428/dot-local-files-windows/releases/download/v3.1.0/Dot-Local-Files-Windows-x64-candidate.exe.sha256) | 校验 Windows 客户端文件 |
 
 [查看所有版本](https://github.com/gao-428/dot-local-files-windows/releases)
 
